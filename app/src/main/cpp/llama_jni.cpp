@@ -87,9 +87,18 @@ void report_progress(JNIEnv * env, jobject cb, int phase, int current, int total
 // 否则「prefill 解码失败」这类 native 报错没有任何现场可查。
 void llama_log_to_logcat(enum ggml_log_level level, const char * text, void * user_data) {
     (void) user_data;
-    int prio = ANDROID_LOG_INFO;
-    if (level >= GGML_LOG_LEVEL_ERROR) { prio = ANDROID_LOG_ERROR; }
-    else if (level >= GGML_LOG_LEVEL_WARN) { prio = ANDROID_LOG_WARN; }
+    // 枚举对枚举映射，不用 >= 比大小：CONT(5) 的数值大于 ERROR(4)，
+    // 旧写法会把多行日志的续行按 ERROR 优先级打出，排查时误导。
+    int prio;
+    switch (level) {
+        case GGML_LOG_LEVEL_DEBUG: prio = ANDROID_LOG_DEBUG;   break;
+        case GGML_LOG_LEVEL_INFO:  prio = ANDROID_LOG_INFO;    break;
+        case GGML_LOG_LEVEL_WARN:  prio = ANDROID_LOG_WARN;    break;
+        case GGML_LOG_LEVEL_ERROR: prio = ANDROID_LOG_ERROR;   break;
+        case GGML_LOG_LEVEL_CONT:  prio = ANDROID_LOG_VERBOSE; break; // 续行，跟随上一条
+        case GGML_LOG_LEVEL_NONE:  prio = ANDROID_LOG_VERBOSE; break;
+        default:                   prio = ANDROID_LOG_INFO;    break; // 未知级别不吞
+    }
     __android_log_print(prio, LOG_TAG, "%s", text);
 }
 } // namespace
