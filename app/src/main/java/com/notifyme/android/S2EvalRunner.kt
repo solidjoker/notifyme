@@ -305,10 +305,12 @@ internal object S2EvalRunner {
     }
 
     /**
-     * 端侧未交付的原因归并：取**出现次数最多**的那条（并列时取第一条）。
+     * 端侧未交付的原因归并：取**出现次数最多**的那条（并列时按原因文本字典序取第一条）。
      * 20 条全挂同一个原因时，报告头与「未交付明细」节写的是同一句话。
+     *
+     * visibility 是 internal：专属纯 JVM 单测（S2EvalFailureReasonTest）要钉住归并口径。
      */
-    private fun localFailureReason(outcomes: Map<String, S2Usability.Outcome>): String? {
+    internal fun localFailureReason(outcomes: Map<String, S2Usability.Outcome>): String? {
         val reasons = outcomes.values.mapNotNull { it.error?.trim()?.takeIf { r -> r.isNotEmpty() } }
         if (reasons.isEmpty()) return null
         return reasons.groupingBy { it }.eachCount().entries
